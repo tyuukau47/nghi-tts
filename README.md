@@ -10,6 +10,7 @@ The service keeps the ONNX model warm, applies `vietnormalizer` by default, retu
 cd /home/tyuukau/work/tts/nghi-tts
 uv sync
 uv run nghi-tts-synth --text "Xin chào, tôi cần kiểm tra trạng thái đơn hàng." --output outputs/sample.wav
+uv run nghi-tts-synth --text "Xin chào." --output outputs/slow.wav --length-scale 1.2
 uv run nghi-tts-serve
 ```
 
@@ -41,7 +42,7 @@ Return WAV bytes:
 ```bash
 curl -X POST http://localhost:8000/v1/tts \
   -H 'Content-Type: application/json' \
-  -d '{"text":"Xin chào, tôi cần kiểm tra trạng thái đơn hàng."}' \
+  -d '{"text":"Xin chào, tôi cần kiểm tra trạng thái đơn hàng.","length_scale":1.2}' \
   --output sample.wav
 ```
 
@@ -50,7 +51,7 @@ Return JSON with base64 WAV and metadata:
 ```bash
 curl -X POST http://localhost:8000/v1/tts:json \
   -H 'Content-Type: application/json' \
-  -d '{"text":"Xin chào, tôi cần kiểm tra trạng thái đơn hàng."}'
+  -d '{"text":"Xin chào, tôi cần kiểm tra trạng thái đơn hàng.","length_scale":1.2}'
 ```
 
 Batch JSON:
@@ -58,7 +59,7 @@ Batch JSON:
 ```bash
 curl -X POST http://localhost:8000/v1/tts:batch \
   -H 'Content-Type: application/json' \
-  -d '{"items":[{"id":"a","text":"Xin chào."},{"id":"b","text":"Tôi cần kiểm tra đơn hàng."}]}'
+  -d '{"items":[{"id":"a","text":"Xin chào.","length_scale":1.2},{"id":"b","text":"Tôi cần kiểm tra đơn hàng.","length_scale":1.2}]}'
 ```
 
 ## Configuration
@@ -106,3 +107,4 @@ The package exposes two console scripts:
 - Inference is serialized with a process-local lock. Run multiple worker processes if you need higher throughput.
 - WAV output is mono PCM16 at the model sample rate, currently 22050 Hz.
 - `vietnormalizer` is enabled by default because it materially improves clean Vietnamese prompts.
+- `length_scale` is optional on CLI and API. Values greater than `1.0` slow the voice down.

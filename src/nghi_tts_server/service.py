@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+from piper.config import SynthesisConfig
 from piper.voice import PiperVoice
 from vietnormalizer import VietnameseNormalizer
 
@@ -24,6 +25,7 @@ class SynthesisResult:
     synthesis_time_sec: float
     preprocessing_enabled: bool
     transliteration_enabled: bool
+    length_scale: float
 
     @property
     def rtf(self) -> float | None:
@@ -65,6 +67,7 @@ class TTSService:
         normalize: bool | None = None,
         enable_preprocessing: bool | None = None,
         enable_transliteration: bool | None = None,
+        length_scale: float | None = None,
     ) -> SynthesisResult:
         text = self._clean_input_text(text)
         normalize_enabled = self.settings.normalize if normalize is None else normalize
@@ -83,8 +86,9 @@ class TTSService:
         )
 
         started = time.perf_counter()
+        effective_length_scale = self._resolve_length_scale(length_scale)
         with self._lock:
-            audio = self._synthesize_float32(normalized_text)
+            audio = self._synthesize_float32(normalized_text, length_scale=effective_length_scale)
         synthesis_time_sec = time.perf_counter() - started
         audio_duration_sec = len(audio) / self.sample_rate if self.sample_rate else 0.0
 
@@ -96,6 +100,7 @@ class TTSService:
             synthesis_time_sec=synthesis_time_sec,
             preprocessing_enabled=preprocessing_enabled if normalize_enabled else False,
             transliteration_enabled=transliteration_enabled if normalize_enabled else False,
+            length_scale=effective_length_scale,
         )
 
     def _load_voice(self) -> PiperVoice:
@@ -109,8 +114,13 @@ class TTSService:
             load_kwargs["espeak_data_dir"] = espeak_data_dir
         return PiperVoice.load(**load_kwargs)
 
-    def _synthesize_float32(self, text: str) -> np.ndarray:
-        chunks = [chunk.audio_float_array for chunk in self.voice.synthesize(text)]
+    def _synthesize_float32(self, text: str, *, length_scale: float) -> np.ndarray:
+        syn_config = SynthesisConfig(
+            length_scale=length_scale,
+            noise_scale=self.voice.config.noise_scale,
+            noise_w_scale=self.voice.config.noise_w_scale,
+        )
+        chunks = [chunk.audio_float_array for chunk in self.voice.synthesize(text, syn_config=syn_config)]
         if not chunks:
             return np.zeros(0, dtype=np.float32)
         return np.concatenate(chunks).astype(np.float32, copy=False)
@@ -175,3 +185,10 @@ class TTSService:
         if not isinstance(sample_rate, int):
             raise ValueError(f"Missing integer audio.sample_rate in {config_path}")
         return sample_rate
+
+    def _resolve_length_scale(self, length_scale: float | None) -> float:
+        if length_scale is None:
+            return float(self.voice.config.length_scale)
+        if length_scale <= 0:
+            raise ValueError("length_scale must be greater than 0.")
+        return float(length_scale)

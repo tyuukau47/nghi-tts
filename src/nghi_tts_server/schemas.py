@@ -7,6 +7,7 @@ class SynthesisOptions(BaseModel):
     normalize: bool | None = Field(default=None, description="Apply vietnormalizer before synthesis.")
     enable_preprocessing: bool | None = Field(default=None, description="Enable number/date/unit preprocessing.")
     enable_transliteration: bool | None = Field(default=None, description="Transliterate unknown foreign words.")
+    length_scale: float | None = Field(default=None, gt=0, description="Override Piper speaking pace. >1.0 is slower.")
 
 
 class SynthesisRequest(SynthesisOptions):
@@ -48,6 +49,7 @@ class SynthesisMetadata(BaseModel):
     rtf: float | None
     preprocessing_enabled: bool
     transliteration_enabled: bool
+    length_scale: float
 
 
 class JsonSynthesisResponse(BaseModel):

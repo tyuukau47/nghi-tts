@@ -14,6 +14,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--no-normalize", action="store_true")
     parser.add_argument("--disable-preprocessing", action="store_true")
     parser.add_argument("--disable-transliteration", action="store_true")
+    parser.add_argument("--length-scale", type=float)
     return parser.parse_args()
 
 
@@ -26,6 +27,7 @@ def synth() -> None:
         normalize=not args.no_normalize,
         enable_preprocessing=not args.disable_preprocessing,
         enable_transliteration=not args.disable_transliteration,
+        length_scale=args.length_scale,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(result.audio_wav)
@@ -34,6 +36,7 @@ def synth() -> None:
     print(f"audio_duration_sec={result.audio_duration_sec:.3f}")
     print(f"synthesis_time_sec={result.synthesis_time_sec:.3f}")
     print(f"rtf={result.rtf:.4f}" if result.rtf is not None else "rtf=n/a")
+    print(f"length_scale={result.length_scale:.3f}")
     print(f"normalized_text={result.normalized_text}")
 
 

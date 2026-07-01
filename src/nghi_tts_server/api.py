@@ -33,6 +33,7 @@ def result_metadata(result: SynthesisResult) -> SynthesisMetadata:
         rtf=result.rtf,
         preprocessing_enabled=result.preprocessing_enabled,
         transliteration_enabled=result.transliteration_enabled,
+        length_scale=result.length_scale,
     )
 
 
@@ -91,6 +92,7 @@ def create_app() -> FastAPI:
                 normalize=payload.normalize,
                 enable_preprocessing=payload.enable_preprocessing,
                 enable_transliteration=payload.enable_transliteration,
+                length_scale=payload.length_scale,
             )
         )
         return wav_response(result)
@@ -104,6 +106,7 @@ def create_app() -> FastAPI:
                 normalize=payload.normalize,
                 enable_preprocessing=payload.enable_preprocessing,
                 enable_transliteration=payload.enable_transliteration,
+                length_scale=payload.length_scale,
             )
         )
         return JsonSynthesisResponse(
@@ -129,6 +132,7 @@ def create_app() -> FastAPI:
                     normalize=item.normalize,
                     enable_preprocessing=item.enable_preprocessing,
                     enable_transliteration=item.enable_transliteration,
+                    length_scale=item.length_scale,
                 )
             )
             results.append(
